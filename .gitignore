@@ -1,0 +1,46 @@
+# ──────────────────────────────────────────────
+# OpenClaw — .gitignore
+# ──────────────────────────────────────────────
+
+# ── Secrets & Credentials ─────────────────────
+workspace/cookies.txt          # YouTube auth cookies — never commit
+*.env
+.env.*
+*.secret
+
+# ── OpenClaw Runtime State ────────────────────
+.openclaw/                     # Global OpenClaw CLI config / tokens
+workspace/transcripts/         # Transcript disk cache — regenerated on demand
+
+# ── Python Virtual Environment ────────────────
+workspace/skills/youtube-summarizer/venv/
+workspace/skills/*/venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# ── Temporary Files ───────────────────────────
+workspace/skills/youtube-summarizer/tmp/
+*.tmp
+*.temp
+*.log
+
+# ── OS & Editor Junk ──────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ── Node (used by yt-dlp JS runtime) ──────────
+node_modules/
+npm-debug.log*
+yarn-error.log*
