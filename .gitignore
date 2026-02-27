@@ -10,6 +10,7 @@ workspace/cookies.txt          # YouTube auth cookies — never commit
 
 # ── OpenClaw Runtime State ────────────────────
 .openclaw/                     # Global OpenClaw CLI config / tokens
+workspace/.openclaw/           # Per-workspace OpenClaw runtime state
 workspace/transcripts/         # Transcript disk cache — regenerated on demand
 
 # ── Python Virtual Environment ────────────────
