@@ -44,14 +44,6 @@ The defining principle: **every answer is grounded exclusively in the video's tr
 
 ---
 
-### Structured Summary — Tech Review Video
-
-![Tech Review Summary](docs/screenshots/02-tech-summary.png)
-
-> Summary for a "Best Phone Under ₹20,000" review video. The bot extracts 5 grounded key points, 5 meaningful timestamps, and a concise core takeaway entirely from the transcript.
-
----
-
 ### `/deepdive` — Extended Analysis
 
 ![Deep Dive](docs/screenshots/03-deepdive.png)
@@ -67,6 +59,14 @@ The defining principle: **every answer is grounded exclusively in the video's tr
 > `/actionpoints` extracts transcript-grounded action items. After `/hindi`, the bot switches the entire session to Hindi — same structured format, labels translated, content generated natively from the transcript (not machine-translated).
 
 > **📁 Save your screenshots to `docs/screenshots/` with the filenames above to render these images.**
+
+---
+
+### Structured Summary — Tech Review Video
+
+![Tech Review Summary](docs/screenshots/02-tech-summary.png)
+
+> Summary for a "Best Phone Under ₹20,000" review video. The bot extracts 5 grounded key points, 5 meaningful timestamps, and a concise core takeaway entirely from the transcript.
 
 ---
 

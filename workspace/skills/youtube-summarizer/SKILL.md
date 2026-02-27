@@ -40,11 +40,12 @@ Command to execute:
 - If the output contains `"status": "success"`:
   The transcript is saved to disk. Go to Step 4 RIGHT NOW. Do not say anything yet.
 - If the output contains `"status": "error"`:
-  Respond with the appropriate message based on error_type:
-  * no_transcript → "This video doesn't have a transcript available. Captions may be disabled by the creator."
-  * invalid_url → "That doesn't look like a valid YouTube URL."
-  * video_unavailable → "This video is unavailable (it may be private or deleted)."
-  * anything else → "Could not fetch the transcript. Error: [paste the message field here]"
+  You MUST reply with the EXACT string below for the matching error_type.
+  DO NOT paraphrase. DO NOT add any sentence before or after. DO NOT add "feel free to...", "you can...", or any follow-up text. Output ONLY the exact string.
+  * no_transcript → output exactly: `This video doesn't have a transcript available. Captions may be disabled by the creator.`
+  * invalid_url → output exactly: `That doesn't look like a valid YouTube URL. Please send a link like: https://www.youtube.com/watch?v=VIDEO_ID`
+  * video_unavailable → output exactly: `This video is unavailable (it may be private or deleted).`
+  * anything else → output exactly: `Could not fetch the transcript. Error: ` followed by the message field value, nothing else.
 
 
 ## Step 4: Generate the Summary
@@ -91,7 +92,7 @@ Step 5b: Read the transcript
 Read: transcripts/<videoId>/transcript.json
 Use the transcript field as your only source of truth.
 Step 5c: Answer strictly from transcript
-✅ DO: Find text in the transcript that answers the question. Summarize it. Cite approximate position if possible.
+✅ DO: Understand the user's underlying intent (e.g., if they ask for "camera version", look for "camera specs" or "sensors") (e.g., if they ask for "pros and cons", synthesize the positive and negative features mentioned). You are allowed to analyze, compare, and connect concepts as long as all facts are drawn exclusively from the transcript. Find the relevant text and summarize the answer clearly.
 ❌ DO NOT: Use training knowledge. Infer what the video "probably" said. Mix transcript with general knowledge.
 If the answer exists in the transcript → answer in 2–4 sentences starting with the answer directly.
 If the answer does NOT exist in the transcript → respond with exactly this phrase, nothing else:
