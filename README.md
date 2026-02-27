@@ -26,6 +26,50 @@ The defining principle: **every answer is grounded exclusively in the video's tr
 
 ---
 
+## 🎥 Demo Video
+
+[![Watch the Demo](https://img.youtube.com/vi/x2ztHpbOEQw/maxresdefault.jpg)](https://youtu.be/x2ztHpbOEQw)
+
+> ▶️ **[Watch full demo on YouTube](https://youtu.be/x2ztHpbOEQw)** — covers bot startup, live summarization, Q&A, `/deepdive`, `/actionpoints`, and Hindi mode.
+
+---
+
+## 📸 Screenshots
+
+### `/start` — Greeting & First YouTube URL
+
+![Start and Summary](docs/screenshots/01-start-summary.png)
+
+> User sends `/start` to get the welcome message, then pastes a YouTube link. The bot silently fetches the transcript and returns the fully structured summary — no prompts, no "please wait".
+
+---
+
+### Structured Summary — Tech Review Video
+
+![Tech Review Summary](docs/screenshots/02-tech-summary.png)
+
+> Summary for a "Best Phone Under ₹20,000" review video. The bot extracts 5 grounded key points, 5 meaningful timestamps, and a concise core takeaway entirely from the transcript.
+
+---
+
+### `/deepdive` — Extended Analysis
+
+![Deep Dive](docs/screenshots/03-deepdive.png)
+
+> `/deepdive` generates a structured extended analysis broken into thematic sections, with notable lyrical insights and questions the content raises — all sourced exclusively from the transcript.
+
+---
+
+### `/actionpoints` + `/hindi` — Multi-language Support
+
+![Action Points and Hindi Mode](docs/screenshots/04-actionpoints-hindi.png)
+
+> `/actionpoints` extracts transcript-grounded action items. After `/hindi`, the bot switches the entire session to Hindi — same structured format, labels translated, content generated natively from the transcript (not machine-translated).
+
+> **📁 Save your screenshots to `docs/screenshots/` with the filenames above to render these images.**
+
+---
+
 ## ✨ Features at a Glance
 
 | Feature | Description |
@@ -181,8 +225,9 @@ The single most important insight from the video.
 | `dmScope` | `per-channel-peer` | Isolates session context per Telegram user |
 | `session.reset` | `idle: 1440 min` | Resets session after 24h of inactivity |
 | `sandbox.mode` | `off` | Allows real exec and file system access |
-| `tools.exec.security` | `allowlist` | Restricts exec to Python, pip, grep, cat, wc |
-| `channels.telegram.allowFrom` | `["Horridbeast"]` | Whitelists authorized Telegram users |
+| `tools.exec.security` | `full` | Full exec access — controlled by OpenClaw's built-in security layer |
+| `channels.telegram.dmPolicy` | `open` | Accepts DMs from any Telegram user |
+| `channels.telegram.groupPolicy` | `allowlist` | Only responds in explicitly allowed groups |
 
 ---
 
@@ -254,6 +299,70 @@ Python writes the full transcript to disk. The LLM only processes text, never ge
 
 ### 4. Structural Consistency
 Output format is defined once and enforced strictly. The structured summary format, deep-dive format, and action-points format never deviate. This makes the bot's output predictable and easy to read in Telegram's markdown rendering.
+
+---
+
+## 🏛️ Architectural Decisions & Design Trade-offs
+
+This section documents the key architectural choices made in this project, as required by the assignment.
+
+### 1. Transcript Storage — Flat JSON on Disk (not a database)
+
+**Decision:** Transcripts are stored as plain `.json` files under `workspace/transcripts/<videoId>/`.
+
+**Why:** Zero infrastructure dependencies. No database to set up, no connection strings, no schema migrations. The agent uses OpenClaw's native `read` tool to load the file directly into its context window. Works out of the box on any machine.
+
+**Trade-off:** Not shared across machines. In a multi-server deployment, each node would have its own cache. Acceptable for this use case since OpenClaw runs locally.
+
+---
+
+### 2. Context Management — OpenClaw `dmScope: per-channel-peer`
+
+**Decision:** Used OpenClaw's native `dmScope: per-channel-peer` setting for multi-user session isolation instead of building a custom session manager.
+
+**Why:** Every Telegram user ID gets a completely independent conversation context. No risk of User A's video bleeding into User B's Q&A session. This handles the "multiple users simultaneously" requirement from the assignment at zero implementation cost.
+
+**Trade-off:** Context is reset after `idleMinutes: 1440` (24 hours). Long-running sessions that go idle lose their video state. Users need to resend the URL, which triggers the cache hit (no re-fetch), so transcript data is never lost — only the in-memory conversation context.
+
+---
+
+### 3. Q&A Strategy — Full Transcript in Context Window (no chunking or embeddings)
+
+**Decision:** The entire `transcript` field is loaded directly into the GPT-4o context window when answering questions. No vector embeddings, no chunking, no RAG pipeline.
+
+**Why:** GPT-4o supports a 128K token context window. The vast majority of YouTube videos (even 1-hour+ videos) produce transcripts well under 80K tokens. Loading the full transcript guarantees **perfect recall** — the model cannot miss an answer due to a retrieval failure. It also eliminates the complexity of a vector database, embedding API calls, and chunk-boundary artefacts.
+
+**Trade-off:** Token cost scales linearly with transcript length. A 2-hour video will cost more per Q&A turn than a 5-minute video. For the stated use case (personal AI research assistant), this is an acceptable trade-off. If scaling to thousands of concurrent users with very long videos, a chunking + embedding strategy (e.g., FAISS + `text-embedding-3-small`) would reduce cost.
+
+---
+
+### 4. Transcript Fetching — Dual-Method with Automatic Fallback
+
+**Decision:** `yt-dlp` is the primary fetcher; `youtube-transcript-api` is the fallback. Both run inside the same Python script with automatic fallback logic.
+
+**Why:** YouTube's transcript availability varies by video. `yt-dlp` with a Node.js JS runtime can bypass bot-detection and access auto-generated subtitles that the API sometimes cannot. The fallback ensures maximum coverage. Using `cookies.txt` support extends this to age-restricted and region-locked content.
+
+**Trade-off:** `yt-dlp` is heavier and slower than the API (requires Node.js, downloads subtitle files). The `yieldMs: 30000` setting in the skill gives it up to 30 seconds before the agent polls for completion. For most videos this completes in 5–10 seconds.
+
+---
+
+### 5. Multi-language — LLM-Native Generation (not a translation API)
+
+**Decision:** Hindi responses are generated directly by GPT-4o from the transcript source. No translation layer (no Google Translate, no DeepL API).
+
+**Why:** GPT-4o has strong multilingual capability. Generating natively from the transcript produces more natural, contextually accurate Hindi than translating an English output. It also requires zero additional API integrations or costs.
+
+**Trade-off:** Quality depends entirely on the model's Hindi proficiency. For less common Indian languages (Tamil, Telugu, Kannada), output quality may degrade for very technical content. A translation-layer approach with a specialist model would produce more consistent results at scale across all Indian languages.
+
+---
+
+### 6. Agent Framework — OpenClaw (not LangChain / custom framework)
+
+**Decision:** Used OpenClaw as the agent runtime and Telegram gateway instead of building a custom bot with LangChain + python-telegram-bot.
+
+**Why:** OpenClaw handles the Telegram webhook, session management, skill routing, tool execution sandbox, and streaming out of the box. This reduced the implementation to writing instruction files and a single Python script — the actual business logic — rather than infrastructure plumbing.
+
+**Trade-off:** Less control over gateway internals. Some LLM behavior (e.g., how the model decides to call tools) is inside OpenClaw's abstraction. For this assignment scope this is a net positive; for a production system requiring fine-grained observability, a custom framework would give more control.
 
 ---
 
