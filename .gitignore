@@ -3,15 +3,19 @@
 # ──────────────────────────────────────────────
 
 # ── Secrets & Credentials ─────────────────────
-workspace/cookies.txt          # YouTube auth cookies — never commit
+# YouTube auth cookies — never commit
+workspace/cookies.txt
 *.env
 .env.*
 *.secret
 
 # ── OpenClaw Runtime State ────────────────────
-.openclaw/                     # Global OpenClaw CLI config / tokens
-workspace/.openclaw/           # Per-workspace OpenClaw runtime state
-workspace/transcripts/         # Transcript disk cache — regenerated on demand
+# Global OpenClaw CLI config / tokens
+.openclaw/
+# Per-workspace OpenClaw runtime state
+workspace/.openclaw/
+# Transcript disk cache — regenerated on demand
+workspace/transcripts/
 
 # ── Python Virtual Environment ────────────────
 workspace/skills/youtube-summarizer/venv/
